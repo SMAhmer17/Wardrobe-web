@@ -8,6 +8,14 @@ import { ProductCard } from "@/components/product-card";
 import { useProducts } from "@/lib/product-store";
 
 export default function SearchPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <SearchPageContent />
+    </React.Suspense>
+  );
+}
+
+function SearchPageContent() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
   const products = useProducts();

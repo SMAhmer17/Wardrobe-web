@@ -34,6 +34,14 @@ import { formatPKR } from "@/lib/mock-products";
 import { cn } from "@/lib/utils";
 
 export default function AdminOrdersPage() {
+  return (
+    <React.Suspense fallback={null}>
+      <AdminOrdersContent />
+    </React.Suspense>
+  );
+}
+
+function AdminOrdersContent() {
   const orders = useOrders();
   const updateStatus = useOrderStore((state) => state.updateStatus);
   const highlight = useSearchParams().get("highlight");
