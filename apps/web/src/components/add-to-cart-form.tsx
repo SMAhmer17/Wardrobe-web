@@ -143,16 +143,16 @@ export function AddToCartForm({ product }: { product: Product }) {
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="flex flex-wrap gap-3">
         <Button
           size="lg"
-          className="flex-1"
+          className="h-12 px-8"
           onClick={handleAddToCart}
           disabled={maxQty <= 0}
         >
           {maxQty <= 0 ? "Out of Stock" : "Add to Cart"}
         </Button>
-        <Button size="lg" variant="outline" className="flex-1" asChild>
+        <Button size="lg" variant="outline" className="h-12 px-8" asChild>
           <Link href="/cart">View Cart</Link>
         </Button>
       </div>
