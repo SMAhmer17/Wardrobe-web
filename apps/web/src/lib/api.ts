@@ -1,5 +1,3 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-
 export async function apiFetch<T = unknown>(
   path: string,
   init?: RequestInit
@@ -8,7 +6,10 @@ export async function apiFetch<T = unknown>(
 
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, {
+    // Routed through the same-origin /api rewrite in next.config.ts so the
+    // session cookie set by the backend lands on this domain, not the
+    // backend's own — otherwise cross-domain cookies never reach it.
+    res = await fetch(`/api${path}`, {
       ...init,
       credentials: "include",
       headers: {
