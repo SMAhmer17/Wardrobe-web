@@ -31,6 +31,25 @@
 $ npm install
 ```
 
+## Environment
+
+Copy `.env.example` to `.env` and fill in:
+
+- `DATABASE_URL` — Postgres connection string (Railway injects this automatically in production; for local dev, run `docker compose -f docker-compose.test.yml up -d` and point at `postgres://wardrobe:wardrobe@localhost:5433/wardrobe`).
+- `ADMIN_EMAIL` / `ADMIN_PASSWORD_HASH` — the single admin account. Generate the hash with `node -e "console.log(require('bcryptjs').hashSync('<password>', 10))"`.
+- `JWT_SECRET` — random 32+ byte string used to sign admin session cookies.
+- `R2_*` — Cloudflare R2 credentials and bucket for uploaded product/banner images.
+
+## Database migrations
+
+SQL migration files live in `../../supabase/migrations`. Apply any pending ones with:
+
+```bash
+$ npm run migrate
+```
+
+This tracks applied files in a `schema_migrations` table, so it's safe to run repeatedly.
+
 ## Compile and run the project
 
 ```bash

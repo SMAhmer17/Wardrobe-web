@@ -2,7 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { SupabaseModule } from './supabase/supabase.module.js';
+import { DatabaseModule } from './database/database.module.js';
+import { CommonModule } from './common/common.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { BannersModule } from './banners/banners.module.js';
@@ -13,7 +14,8 @@ import { UploadsModule } from './uploads/uploads.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
-    SupabaseModule,
+    DatabaseModule,
+    CommonModule,
     AuthModule,
     ProductsModule,
     BannersModule,

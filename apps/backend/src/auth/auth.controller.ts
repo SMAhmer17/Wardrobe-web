@@ -20,17 +20,20 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const session = await this.authService.login(dto.email, dto.password);
+    const { accessToken, expiresIn } = await this.authService.login(
+      dto.email,
+      dto.password,
+    );
 
     // No `Domain` set — host-only cookie, shared between the frontend and
     // backend as long as they run on the same hostname (see the plan's
     // auth-flow notes for the production domain requirement).
-    res.cookie(SESSION_COOKIE, session.access_token, {
+    res.cookie(SESSION_COOKIE, accessToken, {
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
       path: '/',
-      maxAge: session.expires_in * 1000,
+      maxAge: expiresIn * 1000,
     });
 
     return { ok: true };

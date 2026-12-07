@@ -39,7 +39,7 @@ async function bootstrap() {
         'automatically ("Try it out" uses the same-origin cookie).',
     )
     .setVersion('1.0')
-    .addCookieAuth('sb_session')
+    .addCookieAuth('admin_session')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);

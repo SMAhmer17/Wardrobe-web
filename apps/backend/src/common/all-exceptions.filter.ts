@@ -8,9 +8,10 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 
-// Supabase/Postgrest errors are plain objects ({ code, message, details,
-// hint }), not real Error instances — stringifying those the normal way
-// just gives "[object Object]", so handle them explicitly.
+// pg's DatabaseError is a real Error subclass, so most unhandled exceptions
+// take the `instanceof Error` branch below. This object branch stays as a
+// fallback for any non-Error value that gets thrown (stringifying those the
+// normal way just gives "[object Object]").
 function formatExceptionDetail(exception: unknown): string {
   if (exception instanceof Error) return exception.stack ?? exception.message;
   if (exception && typeof exception === 'object') {
@@ -22,9 +23,9 @@ function formatExceptionDetail(exception: unknown): string {
 // Anything we deliberately throw as an HttpException (NotFoundException,
 // UnauthorizedException, the ValidationPipe's BadRequestException, etc.) has
 // an already-safe, curated message and passes through unchanged. Anything
-// else — a raw Postgres/Supabase error, a null-pointer, whatever — gets
-// logged here with full detail and replaced with a generic message before
-// it ever reaches the client, admin panel included.
+// else — a raw Postgres error, a null-pointer, whatever — gets logged here
+// with full detail and replaced with a generic message before it ever
+// reaches the client, admin panel included.
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger('AllExceptionsFilter');

@@ -7,11 +7,9 @@ import {
   Patch,
   Post,
   Query,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { IsBoolean } from 'class-validator';
-import type { Request } from 'express';
 import { ReviewsService } from './reviews.service.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 import { AdminGuard } from '../common/admin.guard.js';
@@ -43,17 +41,13 @@ export class ReviewsController {
 
   @UseGuards(AdminGuard)
   @Patch(':id')
-  setFeatured(
-    @Param('id') id: string,
-    @Body() dto: SetFeaturedDto,
-    @Req() req: Request,
-  ) {
-    return this.reviews.setFeatured(req.supabase!, id, dto.featured);
+  setFeatured(@Param('id') id: string, @Body() dto: SetFeaturedDto) {
+    return this.reviews.setFeatured(id, dto.featured);
   }
 
   @UseGuards(AdminGuard)
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: Request) {
-    return this.reviews.remove(req.supabase!, id);
+  remove(@Param('id') id: string) {
+    return this.reviews.remove(id);
   }
 }

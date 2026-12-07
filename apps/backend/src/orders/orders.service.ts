@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { SupabaseService } from '../supabase/supabase.service.js';
+import { DatabaseService } from '../database/database.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 
 type OrderRow = {
@@ -37,49 +36,50 @@ function toOrder(row: OrderRow) {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   async create(dto: CreateOrderDto) {
-    const { data, error } = await this.supabase.getClient().rpc('place_order', {
-      p_customer_name: dto.customer.name,
-      p_customer_email: dto.customer.email,
-      p_customer_phone: dto.customer.phone,
-      p_customer_address: dto.customer.address,
-      p_customer_city: dto.customer.city,
-      p_payment_method: dto.paymentMethod,
-      p_items: dto.items,
-      p_subtotal: dto.subtotal,
-    });
-    if (error) throw error;
-    return toOrder(data as OrderRow);
+    // place_order() generates the unique "WD-XXXXX" id and decrements
+    // per-size stock atomically in one round trip (see supabase/migrations).
+    const { rows } = await this.db.query<OrderRow>(
+      `SELECT * FROM place_order($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [
+        dto.customer.name,
+        dto.customer.email,
+        dto.customer.phone,
+        dto.customer.address,
+        dto.customer.city,
+        dto.paymentMethod,
+        JSON.stringify(dto.items),
+        dto.subtotal,
+      ],
+    );
+    return toOrder(rows[0]);
   }
 
-  async findAll(client: SupabaseClient) {
-    const { data, error } = await client
-      .from('orders')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data as OrderRow[]).map(toOrder);
+  async findAll() {
+    const { rows } = await this.db.query<OrderRow>(
+      'SELECT * FROM orders ORDER BY created_at DESC',
+    );
+    return rows.map(toOrder);
   }
 
   async track(orderId: string, email: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .rpc('track_order', { p_order_id: orderId, p_email: email });
-    if (error) throw error;
-    if (!data?.id) throw new NotFoundException('No matching order found.');
-    return toOrder(data as OrderRow);
+    const { rows } = await this.db.query<OrderRow>(
+      'SELECT * FROM orders WHERE id = $1 AND lower(customer_email) = lower($2)',
+      [orderId, email],
+    );
+    if (rows.length === 0)
+      throw new NotFoundException('No matching order found.');
+    return toOrder(rows[0]);
   }
 
-  async updateStatus(client: SupabaseClient, id: string, status: string) {
-    const { data, error } = await client
-      .from('orders')
-      .update({ status })
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    return toOrder(data as OrderRow);
+  async updateStatus(id: string, status: string) {
+    const { rows } = await this.db.query<OrderRow>(
+      'UPDATE orders SET status = $1 WHERE id = $2 RETURNING *',
+      [status, id],
+    );
+    if (rows.length === 0) throw new NotFoundException('Order not found.');
+    return toOrder(rows[0]);
   }
 }

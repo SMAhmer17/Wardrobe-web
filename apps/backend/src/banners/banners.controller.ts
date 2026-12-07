@@ -6,10 +6,8 @@ import {
   Param,
   Patch,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { BannersService } from './banners.service.js';
 import { CreateBannerDto } from './dto/create-banner.dto.js';
 import { AdminGuard } from '../common/admin.guard.js';
@@ -25,8 +23,8 @@ export class BannersController {
 
   @UseGuards(AdminGuard)
   @Post()
-  create(@Body() dto: CreateBannerDto, @Req() req: Request) {
-    return this.banners.create(req.supabase!, dto);
+  create(@Body() dto: CreateBannerDto) {
+    return this.banners.create(dto);
   }
 
   @UseGuards(AdminGuard)
@@ -34,14 +32,13 @@ export class BannersController {
   update(
     @Param('id') id: string,
     @Body() patch: Partial<CreateBannerDto> & { order?: number },
-    @Req() req: Request,
   ) {
-    return this.banners.update(req.supabase!, id, patch);
+    return this.banners.update(id, patch);
   }
 
   @UseGuards(AdminGuard)
   @Delete(':id')
-  remove(@Param('id') id: string, @Req() req: Request) {
-    return this.banners.remove(req.supabase!, id);
+  remove(@Param('id') id: string) {
+    return this.banners.remove(id);
   }
 }

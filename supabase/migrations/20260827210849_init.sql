@@ -64,40 +64,9 @@ create table public.reviews (
 
 create index reviews_product_id_idx on public.reviews (product_id);
 
--- Row Level Security
--- Products & banners: public read, admin-only write (no public sign-up
--- route exists, so "authenticated" == the admin).
-alter table public.products enable row level security;
-create policy "products_select_all" on public.products
-  for select using (true);
-create policy "products_write_authenticated" on public.products
-  for all to authenticated using (true) with check (true);
-
-alter table public.banners enable row level security;
-create policy "banners_select_all" on public.banners
-  for select using (true);
-create policy "banners_write_authenticated" on public.banners
-  for all to authenticated using (true) with check (true);
-
--- Orders: guest checkout must be able to create a row without logging in;
--- only the admin can read/manage the order list.
-alter table public.orders enable row level security;
-create policy "orders_insert_anyone" on public.orders
-  for insert to anon, authenticated with check (true);
-create policy "orders_select_authenticated" on public.orders
-  for select to authenticated using (true);
-create policy "orders_update_authenticated" on public.orders
-  for update to authenticated using (true) with check (true);
-
--- Reviews: fully open (no customer accounts to gate submission on), admin
--- can delete spam/inappropriate reviews.
-alter table public.reviews enable row level security;
-create policy "reviews_select_all" on public.reviews
-  for select using (true);
-create policy "reviews_insert_anyone" on public.reviews
-  for insert to anon, authenticated with check (true);
-create policy "reviews_delete_authenticated" on public.reviews
-  for delete to authenticated using (true);
+-- No Row Level Security: the NestJS backend is the sole client of this
+-- database (connects as one app user over a direct DATABASE_URL), so
+-- authorization lives entirely in AdminGuard, not in Postgres roles/policies.
 
 -- place_order(): inserts the order and decrements per-size stock in one
 -- transaction, avoiding a race between two near-simultaneous checkouts.
@@ -113,7 +82,6 @@ create or replace function public.place_order(
 )
 returns public.orders
 language plpgsql
-security definer
 set search_path = public
 as $$
 declare
@@ -160,18 +128,5 @@ begin
 end;
 $$;
 
-grant execute on function public.place_order to anon, authenticated;
-
--- Storage: one public bucket for admin-uploaded product/banner photos.
-insert into storage.buckets (id, name, public)
-values ('product-images', 'product-images', true)
-on conflict (id) do nothing;
-
-create policy "product_images_public_read" on storage.objects
-  for select using (bucket_id = 'product-images');
-create policy "product_images_authenticated_insert" on storage.objects
-  for insert to authenticated with check (bucket_id = 'product-images');
-create policy "product_images_authenticated_update" on storage.objects
-  for update to authenticated using (bucket_id = 'product-images');
-create policy "product_images_authenticated_delete" on storage.objects
-  for delete to authenticated using (bucket_id = 'product-images');
+-- Storage lives in Cloudflare R2 now, not a Postgres `storage` schema — the
+-- app uploads/reads objects directly via the S3 API (see StorageService).

@@ -1,6 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { SupabaseService } from '../supabase/supabase.service.js';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 
 type ReviewRow = {
@@ -33,61 +32,50 @@ function toFeaturedReview(row: FeaturedReviewRow) {
 
 @Injectable()
 export class ReviewsService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   async findByProduct(productId: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('reviews')
-      .select('*')
-      .eq('product_id', productId)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data as ReviewRow[]).map(toReview);
+    const { rows } = await this.db.query<ReviewRow>(
+      'SELECT * FROM reviews WHERE product_id = $1 ORDER BY created_at DESC',
+      [productId],
+    );
+    return rows.map(toReview);
   }
 
   async findFeatured() {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('reviews')
-      .select('*, products(name)')
-      .eq('featured', true)
-      .order('created_at', { ascending: false })
-      .limit(9);
-    if (error) throw error;
-    return (data as unknown as FeaturedReviewRow[]).map(toFeaturedReview);
+    const { rows } = await this.db.query<ReviewRow & { product_name: string }>(
+      `SELECT reviews.*, products.name AS product_name
+       FROM reviews
+       JOIN products ON reviews.product_id = products.id
+       WHERE reviews.featured = true
+       ORDER BY reviews.created_at DESC
+       LIMIT 9`,
+    );
+    return rows.map((row) =>
+      toFeaturedReview({ ...row, products: { name: row.product_name } }),
+    );
   }
 
   async create(dto: CreateReviewDto) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('reviews')
-      .insert({
-        product_id: dto.productId,
-        author_name: dto.authorName,
-        rating: dto.rating,
-        body: dto.body,
-      })
-      .select()
-      .single();
-    if (error) throw error;
-    return toReview(data as ReviewRow);
+    const { rows } = await this.db.query<ReviewRow>(
+      `INSERT INTO reviews (product_id, author_name, rating, body)
+       VALUES ($1,$2,$3,$4) RETURNING *`,
+      [dto.productId, dto.authorName, dto.rating, dto.body],
+    );
+    return toReview(rows[0]);
   }
 
-  async setFeatured(client: SupabaseClient, id: string, featured: boolean) {
-    const { data, error } = await client
-      .from('reviews')
-      .update({ featured })
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    return toReview(data as ReviewRow);
+  async setFeatured(id: string, featured: boolean) {
+    const { rows } = await this.db.query<ReviewRow>(
+      'UPDATE reviews SET featured = $1 WHERE id = $2 RETURNING *',
+      [featured, id],
+    );
+    if (rows.length === 0) throw new NotFoundException('Review not found.');
+    return toReview(rows[0]);
   }
 
-  async remove(client: SupabaseClient, id: string) {
-    const { error } = await client.from('reviews').delete().eq('id', id);
-    if (error) throw error;
+  async remove(id: string) {
+    await this.db.query('DELETE FROM reviews WHERE id = $1', [id]);
     return { ok: true };
   }
 }

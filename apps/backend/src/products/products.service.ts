@@ -1,6 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import { SupabaseService } from '../supabase/supabase.service.js';
+import { DatabaseService } from '../database/database.service.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 
 type ProductRow = {
@@ -25,16 +24,18 @@ function toRow(dto: Partial<CreateProductDto>) {
   if (dto.slug !== undefined) row.slug = dto.slug;
   if (dto.name !== undefined) row.name = dto.name;
   if (dto.price !== undefined) row.price = dto.price;
-  if (dto.compareAtPrice !== undefined) row.compare_at_price = dto.compareAtPrice;
+  if (dto.compareAtPrice !== undefined)
+    row.compare_at_price = dto.compareAtPrice;
   if (dto.category !== undefined) row.category = dto.category;
-  if (dto.accessoryType !== undefined) row.accessory_type = dto.accessoryType;
+  if (dto.accessoryType !== undefined)
+    row.accessory_type = dto.accessoryType;
   if (dto.tags !== undefined) row.tags = dto.tags;
   if (dto.styles !== undefined) row.styles = dto.styles;
   if (dto.description !== undefined) row.description = dto.description;
   if (dto.sizes !== undefined) row.sizes = dto.sizes;
-  if (dto.colors !== undefined) row.colors = dto.colors;
+  if (dto.colors !== undefined) row.colors = JSON.stringify(dto.colors);
   if (dto.images !== undefined) row.images = dto.images;
-  if (dto.stock !== undefined) row.stock = dto.stock;
+  if (dto.stock !== undefined) row.stock = JSON.stringify(dto.stock);
   return row;
 }
 
@@ -60,58 +61,50 @@ function toProduct(row: ProductRow) {
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly supabase: SupabaseService) {}
+  constructor(private readonly db: DatabaseService) {}
 
   async findAll() {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('products')
-      .select('*')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return (data as ProductRow[]).map(toProduct);
+    const { rows } = await this.db.query<ProductRow>(
+      'SELECT * FROM products ORDER BY created_at DESC',
+    );
+    return rows.map(toProduct);
   }
 
   async findBySlug(slug: string) {
-    const { data, error } = await this.supabase
-      .getClient()
-      .from('products')
-      .select('*')
-      .eq('slug', slug)
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw new NotFoundException('Product not found.');
-    return toProduct(data as ProductRow);
+    const { rows } = await this.db.query<ProductRow>(
+      'SELECT * FROM products WHERE slug = $1',
+      [slug],
+    );
+    if (rows.length === 0) throw new NotFoundException('Product not found.');
+    return toProduct(rows[0]);
   }
 
-  async create(client: SupabaseClient, dto: CreateProductDto) {
-    const { data, error } = await client
-      .from('products')
-      .insert(toRow(dto))
-      .select()
-      .single();
-    if (error) throw error;
-    return toProduct(data as ProductRow);
+  async create(dto: CreateProductDto) {
+    const row = toRow(dto);
+    const keys = Object.keys(row);
+    const columns = keys.join(', ');
+    const placeholders = keys.map((_, i) => `$${i + 1}`).join(', ');
+    const { rows } = await this.db.query<ProductRow>(
+      `INSERT INTO products (${columns}) VALUES (${placeholders}) RETURNING *`,
+      Object.values(row),
+    );
+    return toProduct(rows[0]);
   }
 
-  async update(
-    client: SupabaseClient,
-    id: string,
-    patch: Partial<CreateProductDto>,
-  ) {
-    const { data, error } = await client
-      .from('products')
-      .update(toRow(patch))
-      .eq('id', id)
-      .select()
-      .single();
-    if (error) throw error;
-    return toProduct(data as ProductRow);
+  async update(id: string, patch: Partial<CreateProductDto>) {
+    const row = toRow(patch);
+    const keys = Object.keys(row);
+    const setClause = keys.map((key, i) => `${key} = $${i + 1}`).join(', ');
+    const { rows } = await this.db.query<ProductRow>(
+      `UPDATE products SET ${setClause} WHERE id = $${keys.length + 1} RETURNING *`,
+      [...Object.values(row), id],
+    );
+    if (rows.length === 0) throw new NotFoundException('Product not found.');
+    return toProduct(rows[0]);
   }
 
-  async remove(client: SupabaseClient, id: string) {
-    const { error } = await client.from('products').delete().eq('id', id);
-    if (error) throw error;
+  async remove(id: string) {
+    await this.db.query('DELETE FROM products WHERE id = $1', [id]);
     return { ok: true };
   }
 }

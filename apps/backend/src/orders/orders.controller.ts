@@ -6,10 +6,8 @@ import {
   Patch,
   Post,
   Query,
-  Req,
   UseGuards,
 } from '@nestjs/common';
-import type { Request } from 'express';
 import { IsIn } from 'class-validator';
 import { OrdersService } from './orders.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
@@ -31,8 +29,8 @@ export class OrdersController {
 
   @UseGuards(AdminGuard)
   @Get()
-  findAll(@Req() req: Request) {
-    return this.orders.findAll(req.supabase!);
+  findAll() {
+    return this.orders.findAll();
   }
 
   // Public guest lookup — requires knowing both the order id and the email
@@ -44,11 +42,7 @@ export class OrdersController {
 
   @UseGuards(AdminGuard)
   @Patch(':id')
-  updateStatus(
-    @Param('id') id: string,
-    @Body() dto: UpdateOrderStatusDto,
-    @Req() req: Request,
-  ) {
-    return this.orders.updateStatus(req.supabase!, id, dto.status);
+  updateStatus(@Param('id') id: string, @Body() dto: UpdateOrderStatusDto) {
+    return this.orders.updateStatus(id, dto.status);
   }
 }
