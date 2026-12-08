@@ -3,16 +3,19 @@ import {
   Controller,
   Delete,
   Get,
+  Ip,
   Param,
   Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { IsBoolean } from 'class-validator';
 import { ReviewsService } from './reviews.service.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 import { AdminGuard } from '../common/admin.guard.js';
+import { TurnstileService } from '../common/turnstile.service.js';
 
 class SetFeaturedDto {
   @IsBoolean()
@@ -21,7 +24,10 @@ class SetFeaturedDto {
 
 @Controller('reviews')
 export class ReviewsController {
-  constructor(private readonly reviews: ReviewsService) {}
+  constructor(
+    private readonly reviews: ReviewsService,
+    private readonly turnstile: TurnstileService,
+  ) {}
 
   @Get()
   findByProduct(@Query('productId') productId: string) {
@@ -34,8 +40,12 @@ export class ReviewsController {
     return this.reviews.findFeatured();
   }
 
+  // Public, unauthenticated write — rely on Turnstile for bot defense and a
+  // tight per-IP limit on top of it, since reviews show up publicly.
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post()
-  create(@Body() dto: CreateReviewDto) {
+  async create(@Body() dto: CreateReviewDto, @Ip() ip: string) {
+    await this.turnstile.verify(dto.turnstileToken, ip);
     return this.reviews.create(dto);
   }
 

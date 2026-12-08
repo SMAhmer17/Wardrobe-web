@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useReviewsForProduct, useReviewStore } from "@/lib/review-store";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 
 function StarPicker({
   value,
@@ -47,6 +48,8 @@ export function ProductReviews({ productId }: { productId: string }) {
   const [rating, setRating] = React.useState(0);
   const [body, setBody] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const turnstileRef = React.useRef<TurnstileHandle>(null);
 
   React.useEffect(() => {
     useReviewStore.getState().fetchForProduct(productId);
@@ -63,6 +66,10 @@ export function ProductReviews({ productId }: { productId: string }) {
       toast.error("Please add your name, a rating, and a review.");
       return;
     }
+    if (!turnstileToken) {
+      toast.error("Please complete the verification check.");
+      return;
+    }
     setSubmitting(true);
     try {
       await useReviewStore.getState().addReview({
@@ -70,15 +77,19 @@ export function ProductReviews({ productId }: { productId: string }) {
         authorName: authorName.trim(),
         rating,
         body: body.trim(),
+        turnstileToken,
       });
       toast.success("Thanks for your review!");
       setAuthorName("");
       setRating(0);
       setBody("");
+      setTurnstileToken("");
+      turnstileRef.current?.reset();
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : "Could not submit review."
       );
+      turnstileRef.current?.reset();
     } finally {
       setSubmitting(false);
     }
@@ -170,6 +181,7 @@ export function ProductReviews({ productId }: { productId: string }) {
                 required
               />
             </div>
+            <Turnstile ref={turnstileRef} onVerify={setTurnstileToken} />
             <Button type="submit" disabled={submitting}>
               {submitting ? "Submitting…" : "Submit Review"}
             </Button>

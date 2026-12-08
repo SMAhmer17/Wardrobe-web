@@ -41,4 +41,6 @@ export class CreateOrderDto {
   items!: OrderItemDto[];
 
   @IsNumber() subtotal!: number;
+
+  @IsString() turnstileToken!: string;
 }

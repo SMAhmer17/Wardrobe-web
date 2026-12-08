@@ -24,6 +24,7 @@ type ReviewState = {
     authorName: string;
     rating: number;
     body: string;
+    turnstileToken: string;
   }) => Promise<void>;
   setFeatured: (
     id: string,

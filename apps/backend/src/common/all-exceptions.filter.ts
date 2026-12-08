@@ -7,6 +7,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { MulterError } from 'multer';
 
 // pg's DatabaseError is a real Error subclass, so most unhandled exceptions
 // take the `instanceof Error` branch below. This object branch stays as a
@@ -44,6 +45,17 @@ export class AllExceptionsFilter implements ExceptionFilter {
         );
       }
       response.status(status).json(exception.getResponse());
+      return;
+    }
+
+    if (exception instanceof MulterError) {
+      response.status(HttpStatus.BAD_REQUEST).json({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message:
+          exception.code === 'LIMIT_FILE_SIZE'
+            ? 'File is too large. Maximum size is 5MB.'
+            : 'Could not process the uploaded file.',
+      });
       return;
     }
 

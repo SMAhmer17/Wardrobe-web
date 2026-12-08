@@ -13,6 +13,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useCartStore } from "@/lib/cart-store";
 import { useOrderStore } from "@/lib/order-store";
 import { formatPKR } from "@/lib/mock-products";
+import { Turnstile, type TurnstileHandle } from "@/components/turnstile";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -21,11 +22,17 @@ export default function CheckoutPage() {
 
   const [submitting, setSubmitting] = React.useState(false);
   const [paymentMethod] = React.useState<"cod">("cod");
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const turnstileRef = React.useRef<TurnstileHandle>(null);
 
   const subtotal = items.reduce((sum, i) => sum + i.qty * i.price, 0);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!turnstileToken) {
+      toast.error("Please complete the verification check.");
+      return;
+    }
     setSubmitting(true);
     const formData = new FormData(e.currentTarget);
 
@@ -41,6 +48,7 @@ export default function CheckoutPage() {
         paymentMethod,
         items,
         subtotal,
+        turnstileToken,
       });
       // Stashed for the confirmation page to read on mount — that page
       // has its own URL so browser back/forward and refresh behave
@@ -51,6 +59,7 @@ export default function CheckoutPage() {
       toast.error(
         error instanceof Error ? error.message : "Could not place order."
       );
+      turnstileRef.current?.reset();
       setSubmitting(false);
     }
   }
@@ -145,6 +154,9 @@ export default function CheckoutPage() {
               <div className="flex items-center justify-between font-semibold">
                 <span>Total</span>
                 <span>{formatPKR(subtotal)}</span>
+              </div>
+              <div className="mt-4">
+                <Turnstile ref={turnstileRef} onVerify={setTurnstileToken} />
               </div>
               <Button type="submit" size="lg" className="mt-6 w-full" disabled={submitting}>
                 {submitting ? "Placing Order…" : "Place Order"}

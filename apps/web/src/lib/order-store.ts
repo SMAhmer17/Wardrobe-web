@@ -31,6 +31,7 @@ type OrderState = {
     paymentMethod: Order["paymentMethod"];
     items: CartItem[];
     subtotal: number;
+    turnstileToken: string;
   }) => Promise<Order>;
   updateStatus: (id: string, status: OrderStatus) => Promise<void>;
   trackOrder: (orderId: string, email: string) => Promise<Order>;
