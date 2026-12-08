@@ -83,7 +83,7 @@ function CategoryContent({
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="animate-in fade-in slide-in-from-bottom-4 mb-8 flex flex-wrap items-end justify-between gap-4 duration-500">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">
               {CATEGORY_LABELS[slug]}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { Heart, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +11,8 @@ import { formatPKR, type Product } from "@/lib/mock-products";
 import { getDisplayImages } from "@/lib/placeholder-image";
 import { useIsWishlisted, useWishlistStore } from "@/lib/wishlist-store";
 import { cn } from "@/lib/utils";
+
+const MotionLink = motion.create(Link);
 
 export function ProductCard({ product }: { product: Product }) {
   const badge = product.tags.includes("sale")
@@ -39,15 +42,19 @@ export function ProductCard({ product }: { product: Product }) {
 
   return (
     <>
-      <Link
+      <MotionLink
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-60px" }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
         href={`/product/${product.slug}`}
-        className="group relative block aspect-4/5 overflow-hidden shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/20"
+        className="group relative block aspect-4/5 overflow-hidden shadow-md transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-primary/20"
       >
         {/* eslint-disable-next-line @next/next/no-img-element -- data URLs (uploads or generated placeholders), not optimizable by next/image */}
         <img
           src={image}
           alt={product.name}
-          className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="size-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
         />
 
         {badge && (
@@ -92,7 +99,9 @@ export function ProductCard({ product }: { product: Product }) {
         </div>
 
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-4 pt-10 pb-4">
-          <p className="font-medium text-white">{product.name}</p>
+          <p className="font-heading text-[1.05rem] font-medium text-white">
+            {product.name}
+          </p>
           <p className="mt-0.5">
             {product.compareAtPrice ? (
               <span className="flex items-center gap-2">
@@ -110,7 +119,7 @@ export function ProductCard({ product }: { product: Product }) {
             )}
           </p>
         </div>
-      </Link>
+      </MotionLink>
 
       <QuickViewDialog
         product={product}

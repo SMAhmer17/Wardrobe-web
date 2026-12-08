@@ -36,7 +36,7 @@ export default function Home() {
         className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8"
       >
         <div className="mb-6 flex items-end justify-between">
-          <h2 className="text-2xl font-semibold tracking-tight">
+          <h2 className="font-heading text-2xl font-semibold tracking-tight">
             New Arrivals
           </h2>
           <Button variant="link" className="px-0" asChild>
@@ -56,7 +56,7 @@ export default function Home() {
         >
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h2 className="text-2xl font-semibold tracking-tight">
+              <h2 className="font-heading text-2xl font-semibold tracking-tight">
                 Best Sellers
               </h2>
               <p className="mt-1 text-sm text-muted-foreground">

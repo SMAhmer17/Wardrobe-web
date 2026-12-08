@@ -1,13 +1,16 @@
-// Colorful gradient placeholder "photos" for products without a real
-// uploaded image yet — deterministic per product slug so the same item
-// always gets the same look, self-contained (no network request).
+// Editorial "no photo yet" placeholders for products without a real
+// uploaded image — deterministic per product slug so the same item always
+// gets the same look, self-contained (no network request). A soft monochrome
+// studio-backdrop vignette behind a single refined garment mark, so an
+// unphotographed item reads as a deliberate lookbook placeholder rather than
+// a broken image or a garish AI-gradient swatch.
 
-const PALETTES: [string, string][] = [
-  ["#fb7185", "#a855f7"], // coral -> violet
-  ["#fbbf24", "#fb7185"], // gold -> coral
-  ["#a855f7", "#fb7185"], // violet -> coral
-  ["#6366f1", "#a855f7"], // indigo -> violet
-  ["#fb7185", "#fbbf24"], // coral -> gold
+const TONES: { bg: string; bgDeep: string; mark: string }[] = [
+  { bg: "#f1ece3", bgDeep: "#e4dbcb", mark: "#8a7a62" }, // sand
+  { bg: "#eceae5", bgDeep: "#dcd8cf", mark: "#726f66" }, // stone
+  { bg: "#f0e4db", bgDeep: "#e2cfbf", mark: "#8c6b54" }, // clay
+  { bg: "#e7ebe3", bgDeep: "#d3dbcb", mark: "#5f6f58" }, // sage
+  { bg: "#efe3e6", bgDeep: "#e0c9ce", mark: "#8a5f68" }, // dusty rose
 ];
 
 function hashString(s: string) {
@@ -18,19 +21,30 @@ function hashString(s: string) {
 
 export function placeholderImage(seed: string, variant = 0) {
   const key = `${seed}-${variant}`;
-  const [c1, c2] = PALETTES[hashString(key) % PALETTES.length];
-  const angle = 100 + (hashString(key) % 6) * 15;
+  const { bg, bgDeep, mark } = TONES[hashString(key) % TONES.length];
+  const gradId = `g${hashString(key)}`;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="600" viewBox="0 0 480 600">
     <defs>
-      <linearGradient id="g" gradientTransform="rotate(${angle})">
-        <stop offset="0%" stop-color="${c1}"/>
-        <stop offset="100%" stop-color="${c2}"/>
-      </linearGradient>
+      <radialGradient id="${gradId}" cx="50%" cy="38%" r="75%">
+        <stop offset="0%" stop-color="${bg}"/>
+        <stop offset="100%" stop-color="${bgDeep}"/>
+      </radialGradient>
     </defs>
-    <rect width="480" height="600" fill="url(#g)"/>
-    <circle cx="340" cy="150" r="160" fill="#ffffff" fill-opacity="0.10"/>
-    <circle cx="120" cy="480" r="200" fill="#ffffff" fill-opacity="0.08"/>
+    <rect width="480" height="600" fill="url(#${gradId})"/>
+    <g fill="none" stroke="${mark}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round" opacity="0.6">
+      <path d="M240 232 q0 -13 13 -13" />
+      <path d="M204 262 L240 228 L276 262" />
+      <line x1="194" y1="262" x2="286" y2="262" />
+      <path d="M240 262
+        C 225 262 206 268 200 282
+        C 196 296 210 320 214 340
+        C 206 370 190 396 176 420
+        Q 240 436 304 420
+        C 290 396 274 370 266 340
+        C 270 320 284 296 280 282
+        C 274 268 255 262 240 262 Z" />
+    </g>
   </svg>`;
 
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;

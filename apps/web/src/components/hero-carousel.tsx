@@ -22,7 +22,7 @@ export function HeroCarousel() {
   const [api, setApi] = React.useState<CarouselApi>();
   const [current, setCurrent] = React.useState(0);
   const [autoplayPlugin] = React.useState(() =>
-    Autoplay({ delay: 5500, stopOnInteraction: true, stopOnMouseEnter: true })
+    Autoplay({ delay: 3000, stopOnInteraction: true, stopOnMouseEnter: true })
   );
 
   React.useEffect(() => {
@@ -35,26 +35,7 @@ export function HeroCarousel() {
   if (slides.length === 0) return null;
 
   return (
-    <section className="relative overflow-hidden">
-      {/* Persistent animated gradient mesh backdrop, shared across slides */}
-      <div className="pointer-events-none absolute inset-0 -z-10">
-        <motion.div
-          className="absolute top-[-10%] left-[-5%] size-80 rounded-full bg-primary opacity-40 blur-3xl sm:size-[28rem]"
-          animate={{ x: [0, 30, 0], y: [0, 20, 0] }}
-          transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute top-[-5%] right-[-10%] size-72 rounded-full bg-brand-violet opacity-35 blur-3xl sm:size-[26rem]"
-          animate={{ x: [0, -25, 0], y: [0, 25, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
-        />
-        <motion.div
-          className="absolute bottom-[-15%] left-[20%] size-72 rounded-full bg-brand-gold opacity-30 blur-3xl sm:size-96"
-          animate={{ x: [0, 20, 0], y: [0, -15, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
-        />
-      </div>
-
+    <section className="relative overflow-hidden bg-secondary">
       <Carousel setApi={setApi} opts={{ loop: true }} plugins={[autoplayPlugin]}>
         <CarouselContent>
           {slides.map((slide) =>
@@ -88,12 +69,10 @@ export function HeroCarousel() {
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.1, ease: "easeOut" }}
-                    className="max-w-2xl text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl"
+                    className="max-w-2xl font-heading text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl"
                   >
                     {slide.heading}{" "}
-                    <span className="gradient-brand-text">
-                      {slide.highlight}
-                    </span>
+                    <span className="text-primary">{slide.highlight}</span>
                   </motion.h1>
                   <motion.p
                     initial={{ opacity: 0, y: 16 }}
@@ -110,7 +89,7 @@ export function HeroCarousel() {
                   >
                     <Button
                       size="lg"
-                      className="gradient-brand gradient-brand-hover rounded-full border-0 px-8 text-white shadow-lg shadow-primary/25 transition-[background-image]"
+                      className="gradient-brand gradient-brand-hover rounded-full border-0 px-8 text-white shadow-lg shadow-primary/25 transition-colors"
                       asChild
                     >
                       <Link href={slide.href}>{slide.cta}</Link>

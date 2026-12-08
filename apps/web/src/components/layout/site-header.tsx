@@ -52,7 +52,7 @@ export function SiteHeader() {
             </SheetTrigger>
             <SheetContent side="left" className="w-72">
               <SheetHeader>
-                <SheetTitle className="text-xl font-bold tracking-tight">
+                <SheetTitle className="text-xl font-semibold tracking-tight">
                   Wardrobe
                 </SheetTitle>
               </SheetHeader>
@@ -92,7 +92,7 @@ export function SiteHeader() {
         {/* Logo */}
         <Link
           href="/"
-          className="text-xl font-bold tracking-tight text-foreground sm:text-2xl"
+          className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
         >
           Wardrobe
         </Link>

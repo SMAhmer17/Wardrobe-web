@@ -76,7 +76,7 @@ export function SiteFooter() {
     <footer className="mt-auto bg-[oklch(0.16_0.01_30)] text-white/70">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 py-14 sm:px-6 md:grid-cols-3 lg:grid-cols-5 lg:px-8">
         <div className="col-span-2 md:col-span-1">
-          <span className="text-xl font-bold tracking-tight text-white">
+          <span className="font-heading text-xl font-semibold tracking-tight text-white">
             Wardrobe
           </span>
           <p className="mt-3 max-w-xs text-sm">
